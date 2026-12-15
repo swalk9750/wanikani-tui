@@ -4,6 +4,9 @@ vgcore.*
 # Anything in the cache dir
 cache/*
 
+# Executable
+wanikani
+
 # Prerequisites
 *.d
 
