@@ -1,3 +1,9 @@
+# Anything valgrind
+vgcore.*
+
+# Anything in the cache dir
+cache/*
+
 # Prerequisites
 *.d
 

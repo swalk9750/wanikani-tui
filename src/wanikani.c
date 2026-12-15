@@ -1,0 +1,14 @@
+#include <stdio.h>
+#include <curl/curl.h>
+#include "api_calls.h"
+#include "build_deck.h"
+#include "reviews.h"
+
+int main(void){
+	call_reviews();
+	call_lessons();
+	FILE *aptr = fopen("review.json", "rb+");
+	FILE *sptr = fopen("review-cards.json", "rb+");
+	Card **deck = build_deck(aptr, sptr);
+	return 0;
+}

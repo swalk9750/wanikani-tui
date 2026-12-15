@@ -1,0 +1,153 @@
+/**
+ * @file api_calls.c
+ * @brief makes wanikani api calls and writes the results to specified files
+ *
+ * @author Samantha Walk <sw7640@proton.me>
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <curl/curl.h>
+#include <string.h>
+#include "parse_json.h"
+
+#define URL_BUFFER_SIZE 8192
+#define TOKEN_BUFFER_SIZE 64
+#define MAX_REQUEST_SIZE 500
+
+/**
+ * retrieves wanikani api token from requesite file token.txt
+ * @return char* api token represented as a string, or NULL if failed to acquire token
+ */
+char* fetch_token(void){
+	//init memory for token str, open file, init var for determining if the token was found
+	char *token = calloc(TOKEN_BUFFER_SIZE, sizeof(char));
+	FILE *fptr = fopen("cache/token.txt", "r");
+	int success = 0;
+
+	//check to see if the file was opened, then read contents into token buffer
+	if (fptr != NULL){
+		success = fread(token, sizeof(char), TOKEN_BUFFER_SIZE, fptr); 
+	}
+
+	//return buffer if successful, otherwise return NULL
+	if (success){
+		return token;
+	}
+	else {
+		return NULL;
+	}
+}
+
+/**
+ * writes review/lesson information to the file specified
+ * @param ptr data to be written
+ * @param size size of each unit of data
+ * @param nmemb number of data units
+ * @param userdata pointer to file
+ * @return size_t number of bytes written
+ */
+size_t write_callback(char *ptr, size_t size, size_t nmemb, void *userdata){
+	return fwrite(ptr, size, nmemb, userdata);
+}
+
+/**
+ * makes an api request to wanikani of specified type
+ * @param fptr pointer to the file the data is to be written to
+ * @param link api call url
+ * @return int 0 if api call was successful, 1 if not
+ */
+int api_request(FILE *fptr, char *link){
+	char *token = fetch_token();
+	CURL *curl;
+	CURLcode err;
+	curl_global_init(CURL_GLOBAL_DEFAULT);
+	curl = curl_easy_init();	
+	if (curl){
+		curl_easy_setopt(curl, CURLOPT_URL, link);
+		curl_easy_setopt(curl, CURLOPT_HTTPAUTH, CURLAUTH_BEARER);
+		curl_easy_setopt(curl, CURLOPT_XOAUTH2_BEARER, token);
+		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_callback);
+		curl_easy_setopt(curl, CURLOPT_WRITEDATA, fptr);
+		err = curl_easy_perform(curl);
+		if (err != CURLE_OK){
+			fprintf(stderr, "curl_easy_perform() failed: %s\n", curl_easy_strerror(err));
+			return 1;
+		}
+		curl_easy_cleanup(curl);
+	}
+	curl_global_cleanup();
+	return 0;
+}
+
+/**
+ * makes an api request to wanikani for card data
+ * @param jptr JSON file from which card ids are to be gleaned
+ * @param sptr JSON file to which 
+ * @return int 0 if api call was successful, 1 if not
+ */
+int call_subjects(FILE *jptr, FILE *sptr){
+	char **ids = get_subjects_by_id(jptr);
+	int success = 0;
+	if (jptr != NULL){
+		int size = get_size(jptr);
+		int limit = size > MAX_REQUEST_SIZE ? MAX_REQUEST_SIZE : size;
+		char *output = calloc(URL_BUFFER_SIZE, sizeof(char));
+		strcat(output, "https://api.wanikani.com/v2/subjects?ids=");
+		for (int i=0; i<limit; i++){
+			strcat(output, ids[i]);
+			strcat(output, ",");
+		}
+		printf("%s\n", output);
+		strcat(output, ids[limit - 1]);
+		success = api_request(sptr, output);
+	}
+	return success;
+}
+
+/**
+ * makes an api request to wanikani for all available reviews
+ * @return int 0 if api call was successful, 1 if not
+ */
+int call_reviews(void){
+	FILE *jptr = fopen("cache/review.json", "wb+");
+	FILE *sptr = fopen("cache/review-cards.json", "wb+");
+	if (jptr == NULL || sptr == NULL){
+		printf("Review .json files could not be opened.\n");
+		return 1;
+	}
+	else {
+		int success = 0;
+		success = api_request(jptr, "https://api.wanikani.com/v2/assignments?immediately_available_for_review");
+		printf(!success ? "review data available in review.json\n" : "failed to write review data\n");
+		fclose(jptr);
+		jptr = fopen("cache/review.json", "rb");
+		call_subjects(jptr, sptr);
+		fclose(jptr);
+		fclose(sptr);
+		return success;
+	}
+}
+
+/**
+ * makes an api request to wanikani for all available lessons
+ * @return int 0 if api call was successful, 1 if not
+ */
+int call_lessons(void){
+	FILE *jptr = fopen("cache/lesson.json", "wb+");
+	FILE *sptr = fopen("cache/lesson-cards.json", "wb+");
+	if (jptr == NULL || sptr == NULL){
+		printf("Lesson .json files could not be opened\n");
+		return 1;
+	}
+	else {
+		int success = 0;
+		success = api_request(jptr, "https://api.wanikani.com/v2/assignments?immediately_available_for_lessons");
+		printf(!success ? "lesson data available in lesson.json\n" : "failed to write lesson data\n");
+		fclose(jptr);
+		jptr = fopen("cache/review.json", "rb");
+		call_subjects(jptr, sptr);
+		fclose(jptr);
+		fclose(sptr);
+		return success;
+	}
+}
