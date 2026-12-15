@@ -3,8 +3,8 @@
 #ifndef BUILD_DECK_H
 #define BUILD_DECK_H
 
-Card** deck_skeleton(cJSON *data);
-int data_traverse(Card **deck, cJSON *data);
-Card** build_deck(FILE *aptr, FILE *sptr);
+Deck* deck_skeleton(cJSON *data);
+int data_traverse(Deck *deck, cJSON *data);
+Deck* build_deck(FILE *aptr, FILE *sptr);
 
 #endif

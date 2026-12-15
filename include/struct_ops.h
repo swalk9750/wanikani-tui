@@ -61,7 +61,7 @@ typedef struct Kana_Vocabulary {
 	//implement pronunciation_audios (priority 1)
 } Kana_Vocabulary;
 
-//CARD: Highest-level struct. Contains all data pertinent to a given study card
+//CARD: Contains all data pertinent to a given study card
 typedef struct Card {
 	//assignment data structure
 	char *available_at;
@@ -92,6 +92,12 @@ typedef struct Card {
 	void *type;
 } Card;
 
+//DECK: Highest-level struct. Contains an array of cards, and the size of the array
+typedef struct Deck {
+	Card **cards;
+	int size;
+} Deck;
+
 Meaning* meaning_init();
 Auxiliary_Meaning* aux_init();
 Reading* reading_init();
@@ -102,7 +108,7 @@ Vocabulary* vocab_init();
 Kana_Vocabulary* kana_init();
 void* type_init(char *type);
 Card* card_init(char *type);
-Card** deck_init(int size);
+Deck* deck_init(int size);
 void* type_member(Card *card, char *member);
 void* card_member(Card *card, char *member);
 void meaning_del(Meaning *meaning);
@@ -115,6 +121,6 @@ void vocab_del(Vocabulary *vocab);
 void kana_del(Kana_Vocabulary *kana);
 void type_del(void *type, char *type_str);
 void card_del(Card *card);
-void deck_del(Card **deck, int size);
+void deck_del(Deck *deck);
 
 #endif

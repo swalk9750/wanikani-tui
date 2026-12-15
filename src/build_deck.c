@@ -11,22 +11,22 @@
 /**
  * creates the basic structure of a study deck. initializes the memory for the deck and each card, including memory dependent on card type
  * @param data cJSON dataset from which the number of cards and the type of each card is to be found
- * @return Card** the deck of cards
+ * @return Deck* the deck of cards
  */ 
-Card** deck_skeleton(cJSON *data){
+Deck* deck_skeleton(cJSON *data){
 	cJSON *total_count = cJSON_GetObjectItemCaseSensitive(data, "total_count");
 	cJSON *outer_data = cJSON_GetObjectItemCaseSensitive(data, "data");
 	if (total_count != NULL){
 		int idx = 0;
 		int size = total_count -> valueint > DECK_MAX_SIZE ? DECK_MAX_SIZE : total_count -> valueint;
-		Card **deck = deck_init(size);
+		Deck *deck = deck_init(size);
 		cJSON *item;
 
 		cJSON_ArrayForEach(item, outer_data){ 
 			cJSON *inner_data = cJSON_GetObjectItemCaseSensitive(item, "data");
 			cJSON *subject_type = cJSON_GetObjectItemCaseSensitive(inner_data, "subject_type");
 			if (subject_type != NULL && cJSON_IsString(subject_type)){
-				deck[idx] = card_init(subject_type -> valuestring);
+				(deck -> cards)[idx] = card_init(subject_type -> valuestring);
 			}
 			else {
 				fprintf(stderr, "ERROR: Failed to parse JSON file: key 'subject_type' is either not present or corresponds to an unexpected value.\n");
@@ -45,7 +45,7 @@ Card** deck_skeleton(cJSON *data){
  * @param data the dataset to traverse - must conform to either the assignment or subject data structure specifications
  * @return int 0 if the operation was carried out successfully, 1 otherwise
  */
-int data_traverse(Card** deck, cJSON *data){
+int data_traverse(Deck *deck, cJSON *data){
 	int idx = 0;
 	cJSON *entry = NULL;
 
@@ -53,7 +53,7 @@ int data_traverse(Card** deck, cJSON *data){
 		cJSON *array = cJSON_GetObjectItemCaseSensitive(entry, "data");
 		cJSON *item;
 		cJSON_ArrayForEach(item, array){
-			Card *card = deck[idx];
+			Card *card = (deck -> cards)[idx];
 			char *key = item -> string;
 			void *ptr = card_member(card, key);
 			if (ptr != NULL){
@@ -132,8 +132,8 @@ int data_traverse(Card** deck, cJSON *data){
  * @param sptr pointer to the json file containing subject information
  * @return Card** a deck of cards to study
  */
-Card** build_deck(FILE *aptr, FILE *sptr){
-	Card **deck = NULL;
+Deck* build_deck(FILE *aptr, FILE *sptr){
+	Deck *deck = NULL;
 
 	//null guard
 	if (aptr != NULL && sptr != NULL){

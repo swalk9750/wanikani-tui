@@ -9,6 +9,7 @@ int main(void){
 	call_lessons();
 	FILE *aptr = fopen("cache/review.json", "rb+");
 	FILE *sptr = fopen("cache/review-cards.json", "rb+");
-	Card **deck = build_deck(aptr, sptr);
+	Deck *deck = build_deck(aptr, sptr);
+	
 	return 0;
 }

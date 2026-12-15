@@ -124,8 +124,10 @@ Card* card_init(char *type){
 	return card;
 }
 
-Card** deck_init(int size){
-	Card** deck = calloc(size, sizeof(Card *));
+Deck* deck_init(int size){
+	Deck *deck = calloc(1, sizeof(Deck));
+	deck -> cards = calloc(size, sizeof(Card *));
+	deck -> size = size;
 	return deck;
 }
 
@@ -596,13 +598,15 @@ void card_del(Card *card){
 	return;
 }
 
-void deck_del(Card **deck, int size){
+void deck_del(Deck *deck){
 	if (deck != NULL){
-		for (int i=0; i<size; i++){
-			if (*(deck + i) != NULL){
-				card_del(*(deck + i));
+		for (int i=0; i<(deck -> size); i++){
+			Card *current = (deck -> cards)[i];
+			if (current != NULL){
+				card_del(current);
 			}
 		}
+		free(deck -> cards);
 		free(deck);
 	}
 	return;
