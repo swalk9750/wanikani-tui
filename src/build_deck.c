@@ -8,6 +8,7 @@
 
 #define DECK_MAX_SIZE 500
 #define PART_SPEECH_SIZE 32
+#define STRING_SIZE 4096
 
 /**
  * creates the basic structure of a study deck. initializes the memory for the deck and each card, including memory dependent on card type
@@ -50,10 +51,6 @@ Deck* deck_skeleton(cJSON *data){
 			}
 
 			//free memory and increment idx
-			if (subject_type != NULL){
-				cJSON_Delete(subject_type);
-			}
-			cJSON_Delete(inner_data);
 			idx++;
 		}
 
@@ -76,7 +73,7 @@ Deck* deck_skeleton(cJSON *data){
  */
 int data_traverse(Deck *deck, cJSON *data){
 	//init deck traversal idx var, cJSON data traversal var, exit status var
-	int idx = 0;
+	int idx;
 	int output = 1;
 	cJSON *entry = NULL;
 
@@ -84,6 +81,8 @@ int data_traverse(Deck *deck, cJSON *data){
 	if (deck != NULL && data != NULL){
 		//traverse
 		cJSON_ArrayForEach(entry, data){
+			idx = 0;
+
 			//init cJSON objs for "data" data structure, individual item in the array
 			cJSON *array = cJSON_GetObjectItemCaseSensitive(entry, "data");
 			cJSON *item;
@@ -92,21 +91,29 @@ int data_traverse(Deck *deck, cJSON *data){
 			cJSON_ArrayForEach(item, array){
 				//define pointer to current card, key, and to appropriate card member, for convenience
 				Card *card = (deck -> cards)[idx];
-				char *key = item -> string;
-				void *ptr = card_member(card, key);
+				char *key;
+				void *ptr;
+
+				if (item != NULL && item -> string != NULL){
+					key = item -> string;
+					if (card != NULL && key != NULL){
+						ptr = card_member(card, key);
+					}
+				}
 
 				//ensures ptr is valid, then checks the item type, casting ptr to appropriate data type, allocating memory, and copying data into it
 				if (ptr != NULL){
 					if (cJSON_IsString(item)){
-						char **str_ptr = (char **) ptr;
-						char *strval = item -> valuestring;
-						*str_ptr = calloc(strlen(strval), sizeof(char));
-						strcpy(*str_ptr, strval);
+						char *strptr = (char *) ptr;
+						strptr = calloc(STRING_SIZE, sizeof(char));
+						if (strptr != NULL){
+							strcpy(strptr, item -> valuestring);
+						}
 					}
 					else if (cJSON_IsNumber(item)){
-						int **numptr = (int **) ptr;
-						*numptr = calloc(1, sizeof(int));
-						**numptr = item -> valueint;
+						int *numptr = (int *) ptr;
+						numptr = calloc(1, sizeof(int));
+						*numptr = item -> valueint;
 					}
 					else if (cJSON_IsArray(item)){
 						//determines arr size
@@ -116,27 +123,23 @@ int data_traverse(Deck *deck, cJSON *data){
 						//for first four: record parsed meaning objs to the cast data structure, then alloc memory, record int size value
 						//fifth is special; see below
 						if (!strcmp(key, "meanings")){
-							Meaning ***meanings_ptr = (Meaning ***) ptr;
-							*meanings_ptr = parse_meanings(item);
+							ptr = parse_meanings(item);
 							card -> meanings_size = calloc(1, sizeof(int));
 							*(card -> meanings_size) = arr_size;
 						}
 						else if (!strcmp(key, "auxiliary_meanings")){
-							Auxiliary_Meaning ***aux_ptr = (Auxiliary_Meaning ***) ptr;
-							*aux_ptr = parse_auxs(item);
+							ptr = parse_auxs(item);
 							card -> auxiliary_meanings_size = calloc(1, sizeof(int));
 							*(card -> auxiliary_meanings_size) = arr_size;
 						}
 						else if (!strcmp(key, "readings")){
-							Reading ***reading_ptr = (Reading ***) ptr;
-							*reading_ptr = parse_readings(item);
+							ptr = parse_readings(item);
 							int *read_size_ptr = card_member(card, "readings_size");
 							read_size_ptr = calloc(1, sizeof(int));
 							*(read_size_ptr) = arr_size;
 						}
 						else if (!strcmp(key, "context_sentences")){
-							Context_Sentence ***context_ptr = (Context_Sentence ***) ptr;
-							*context_ptr = parse_contexts(item);
+							ptr = parse_contexts(item);
 							int *context_size_ptr = card_member(card, "context_sentences_size");
 							context_size_ptr = calloc(1, sizeof(int));
 							*(context_size_ptr) = arr_size;
@@ -171,14 +174,10 @@ int data_traverse(Deck *deck, cJSON *data){
 							int *parts_size_ptr = card_member(card, "parts_of_speech_size");
 							parts_size_ptr = calloc(1, sizeof(int));
 							*(parts_size_ptr) = arr_size;
-							cJSON_Delete(part);
 						}
 					}	
 				}
 			}
-			//free memory and increment idx
-			cJSON_Delete(item);
-			cJSON_Delete(array);
 			idx++;
 		}
 		output = 0;
@@ -242,14 +241,8 @@ Deck* build_deck(FILE *aptr, FILE *sptr){
 				deck_del(deck);
 				deck = NULL;
 			}
-
-			//free memory
-			cJSON_Delete(a_data);
-			cJSON_Delete(s_data);
 		}
 		//free memory
-		cJSON_Delete(a_json);
-		cJSON_Delete(s_json);
 		free(a_buffer);
 		free(s_buffer);
 	}

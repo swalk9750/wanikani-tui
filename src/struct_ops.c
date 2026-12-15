@@ -496,7 +496,7 @@ void kana_del(Kana_Vocabulary *kana){
 }
 
 void type_del(void *type, char *type_str){
-	if (type != NULL){
+	if (type != NULL && type_str != NULL){
 		if (!strcmp("radical", type_str)){
 			radical_del((Radical *) type);
 		}
@@ -545,7 +545,6 @@ void card_del(Card *card){
 		}
 		if (card -> subject_type != NULL){
 			type = card -> subject_type;
-			free(card -> subject_type);
 		}
 		if (card -> unlocked_at != NULL){
 			free(card -> unlocked_at);
@@ -590,7 +589,7 @@ void card_del(Card *card){
 		if (card -> spaced_repetition_system_id != NULL){
 			free(card -> spaced_repetition_system_id);
 		}
-		if (card -> type != NULL){
+		if (card -> type != NULL && type != NULL){
 			type_del(card -> type, type);
 		}
 		free(card);

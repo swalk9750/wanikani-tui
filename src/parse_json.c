@@ -40,7 +40,6 @@ int get_size(FILE *jptr){
 
 	//TODO: add error handling
 	//free memory and return
-	cJSON_Delete(json);
 	free(buffer);
 	return output;
 }
@@ -95,15 +94,12 @@ char** get_subjects_by_id(FILE *jptr){
 
 			//free cJSON objs
 			cJSON_Delete(subject_id);
-			cJSON_Delete(subject_data);
 		}
 		//free cJSON objs
 		cJSON_Delete(assignment);
-		cJSON_Delete(data);
 	}
 
 	//free memory and return
-	cJSON_Delete(json);
 	free(buffer);
 	return output;
 }
@@ -126,7 +122,9 @@ Meaning** parse_meanings(cJSON *array){
 		//traverse
 		cJSON_ArrayForEach(entry, array){
 			//init memory for meaning obj in arr location idx
-			meanings[idx] = meaning_init();
+			if (meanings[idx] == NULL){
+				meanings[idx] = meaning_init();
+			}
 
 			//according to wanikani api spec, obj of type meaning will never have more than these three values
 			cJSON *meaning = cJSON_GetObjectItemCaseSensitive(entry, "meaning");
@@ -134,23 +132,19 @@ Meaning** parse_meanings(cJSON *array){
 			cJSON *accepted_answer = cJSON_GetObjectItemCaseSensitive(entry, "accepted_answer");
 
 			//checks if each value is present, and if so, determines if they are of the correct data type
-			if (meaning != NULL && cJSON_IsString(meaning)){
-				meanings[idx] -> meaning = calloc(strlen(meaning -> valuestring), sizeof(char));
+			if (meaning != NULL && cJSON_IsString(meaning) && meanings[idx] -> meaning == NULL){
+				meanings[idx] -> meaning = calloc(strlen(meaning -> valuestring) + 1, sizeof(char));
 				strcpy(meanings[idx] -> meaning, meaning -> valuestring);
 			}
-			if (primary != NULL && cJSON_IsBool(primary)){
+			if (primary != NULL && cJSON_IsBool(primary) && meanings[idx] -> primary == NULL){
 				meanings[idx] -> primary = calloc(1, sizeof(int));
 				*(meanings[idx] -> primary) = cJSON_IsTrue(primary) ? 1 : 0;
 			}
-			if (accepted_answer != NULL && cJSON_IsBool(accepted_answer)){
+			if (accepted_answer != NULL && cJSON_IsBool(accepted_answer) && meanings[idx] -> accepted_answer == NULL){
 				meanings[idx] -> accepted_answer = calloc(1, sizeof(int));
 				*(meanings[idx] -> accepted_answer) = cJSON_IsTrue(accepted_answer) ? 1 : 0;
 			}
 
-			//free memory and incremement idx
-			cJSON_Delete(meaning);
-			cJSON_Delete(primary);
-			cJSON_Delete(accepted_answer);
 			idx++;
 		}
 		//free memory and return
@@ -190,17 +184,14 @@ Auxiliary_Meaning** parse_auxs(cJSON *array){
 
 			//checks if values are present and if they are of the correct data type
 			if (meaning != NULL && cJSON_IsString(meaning)){
-				auxs[idx] -> meaning = calloc(strlen(meaning -> valuestring), sizeof(char));
+				auxs[idx] -> meaning = calloc(strlen(meaning -> valuestring) + 1, sizeof(char));
 				strcpy(auxs[idx] -> meaning, meaning -> valuestring);
 			}
 			if (type != NULL && cJSON_IsString(type)){
-				auxs[idx] -> type = calloc(strlen(type -> valuestring), sizeof(char));
+				auxs[idx] -> type = calloc(strlen(type -> valuestring) + 1, sizeof(char));
 				strcpy(auxs[idx] -> type, type -> valuestring);
 			}
 
-			//free memory and increment idx
-			cJSON_Delete(meaning);
-			cJSON_Delete(type);
 			idx++;
 		}
 		//free memory and return
@@ -242,7 +233,7 @@ Reading** parse_readings(cJSON *array){
 
 			//checks if values are present, and if so, if they are of the correct data type
 			if (reading != NULL && cJSON_IsString(reading)){
-				readings[idx] -> reading = calloc(strlen(reading -> valuestring), sizeof(char));
+				readings[idx] -> reading = calloc(strlen(reading -> valuestring) + 1, sizeof(char));
 				strcpy(readings[idx] -> reading, reading -> valuestring);
 			}
 			if (primary != NULL && cJSON_IsBool(primary)){
@@ -254,15 +245,10 @@ Reading** parse_readings(cJSON *array){
 				*(readings[idx] -> accepted_answer) = cJSON_IsTrue(accepted_answer) ? 1 : 0;
 			}
 			if (type != NULL && cJSON_IsString(type)){
-				readings[idx] -> type = calloc(strlen(type -> valuestring), sizeof(char));
+				readings[idx] -> type = calloc(strlen(type -> valuestring) + 1, sizeof(char));
 				strcpy(readings[idx] -> type, type -> valuestring);
 			}
 
-			//free memory and increment idx
-			cJSON_Delete(reading);
-			cJSON_Delete(primary);
-			cJSON_Delete(accepted_answer);
-			cJSON_Delete(type);
 			idx++;
 		}
 		//free memory and return
@@ -302,17 +288,14 @@ Context_Sentence** parse_contexts(cJSON *array){
 
 			//checks if sentences are present in english or japanese or both, and if they are encoded as strings
 			if (en != NULL && cJSON_IsString(en)){
-				contexts[idx] -> en = calloc(strlen(en -> valuestring), sizeof(char));
+				contexts[idx] -> en = calloc(strlen(en -> valuestring) + 1, sizeof(char));
 				strcpy(contexts[idx] -> en, en -> valuestring);
 			}
 			if (ja != NULL && cJSON_IsString(ja)){
-				contexts[idx] -> ja = calloc(strlen(ja -> valuestring), sizeof(char));
+				contexts[idx] -> ja = calloc(strlen(ja -> valuestring) + 1, sizeof(char));
 				strcpy(contexts[idx] -> ja, ja -> valuestring);
 			}
 
-			//free memory and increment idx
-			cJSON_Delete(en);
-			cJSON_Delete(ja);
 			idx++;
 		}
 		//free memory and return

@@ -4,7 +4,7 @@ CC		  = gcc
 LD		  = ld	
 
 CFLAGS    = -Wextra -Wall -pedantic
-CFLAGS   += -ggdb -lm -I$(INCLUDE) --std=c99 -lcjson -lcurl 
+CFLAGS   += -ggdb -lm -I$(INCLUDE) --std=c99 -lcjson -lcurl  
 #-lncurses -lpanel -lmenu
 #CFLAGS   += -pg
 #CFLAGS	 += -fsanitize=address
