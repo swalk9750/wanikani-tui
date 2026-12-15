@@ -10,6 +10,8 @@ int main(void){
 	FILE *aptr = fopen("cache/review.json", "rb+");
 	FILE *sptr = fopen("cache/review-cards.json", "rb+");
 	Deck *deck = build_deck(aptr, sptr);
-	
+	fclose(aptr);
+	fclose(sptr);
+	deck_del(deck);
 	return 0;
 }

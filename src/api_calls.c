@@ -29,6 +29,9 @@ char* fetch_token(void){
 		success = fread(token, sizeof(char), TOKEN_BUFFER_SIZE, fptr); 
 	}
 
+	//close token.txt
+	fclose(fptr);
+
 	//return buffer if successful, otherwise return NULL
 	if (success){
 		return token;
@@ -57,26 +60,43 @@ size_t write_callback(char *ptr, size_t size, size_t nmemb, void *userdata){
  * @return int 0 if api call was successful, 1 if not
  */
 int api_request(FILE *fptr, char *link){
+	//fetch token from token.txt, define output var
 	char *token = fetch_token();
+	int output = 1;
+
+	//init curl vars for making api request
 	CURL *curl;
 	CURLcode err;
 	curl_global_init(CURL_GLOBAL_DEFAULT);
-	curl = curl_easy_init();	
-	if (curl){
+	curl = curl_easy_init();
+
+	//null guard
+	if (curl != NULL){
+		//in order of appearance: (1) sets curl to make an HTTP request to the provided link; (2) uses HTTPS token bearer authentication method; (3) provides the token;
+		//(4) tells curl what to do with the received information; & (5) provides a pointer for it to write to
 		curl_easy_setopt(curl, CURLOPT_URL, link);
 		curl_easy_setopt(curl, CURLOPT_HTTPAUTH, CURLAUTH_BEARER);
 		curl_easy_setopt(curl, CURLOPT_XOAUTH2_BEARER, token);
 		curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_callback);
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, fptr);
+
+		//performs the curl operation, return error if failure, change output to success otherwise
 		err = curl_easy_perform(curl);
 		if (err != CURLE_OK){
 			fprintf(stderr, "curl_easy_perform() failed: %s\n", curl_easy_strerror(err));
-			return 1;
 		}
+		else {
+			output = 0;
+		}
+
+		//free memory
 		curl_easy_cleanup(curl);
 	}
+
+	//free memory and return
 	curl_global_cleanup();
-	return 0;
+	free(token);
+	return output;
 }
 
 /**
@@ -90,26 +110,35 @@ int call_subjects(FILE *jptr, FILE *sptr){
 	char **ids = get_subjects_by_id(jptr);
 	int success = 1;
 
-	//assuming the pointers provided were valid
-	if (jptr != NULL && sptr != NULL){
+	//null guard
+	if (jptr != NULL && sptr != NULL && ids != NULL){
 		//checks the number of entries, then makes an api request of n=500 if the number is greater than the maximum, or the number itself if it is not
 		int size = get_size(jptr);
 		int limit = size > MAX_REQUEST_SIZE ? MAX_REQUEST_SIZE : size;
 
 		//allocates a buffer to write the URL as a string, initializes it to the api call format
-		char *output = calloc(URL_BUFFER_SIZE, sizeof(char));
-		strcat(output, "https://api.wanikani.com/v2/subjects?ids=");
+		char *url = calloc(URL_BUFFER_SIZE, sizeof(char));
+		strcat(url, "https://api.wanikani.com/v2/subjects?ids=");
 
-		//traverses the array of ids, appending to the buffer as it goes, then removes extraneous comma
+		//traverses the array of ids, appending to the buffer as it goes and freeing the memory for each, then removes extraneous comma
 		for (int i=0; i<limit; i++){
-			strcat(output, ids[i]);
-			strcat(output, ",");
+			//null guard (should never trigger, but, yk)
+			if (ids[i] != NULL){
+				strcat(url, ids[i]);
+				strcat(url, ",");
+				free(ids[i]);
+			}
 		}
-		output[strlen(output) - 1] = '\0';
+
+		//null terminates
+		url[strlen(url) - 1] = '\0';
 
 		//makes the api call
-		success = api_request(sptr, output);
+		success = api_request(sptr, url);
+		free(url);
 	}
+	//free memory and return
+	free(ids);
 	return success;
 }
 
