@@ -134,41 +134,45 @@ int data_traverse(Card** deck, cJSON *data){
  */
 Card** build_deck(FILE *aptr, FILE *sptr){
 	Card **deck = NULL;
-	//determines the size of the files, allocates appropriate buffer, null-terminated string
-	long int a_size = file_size(aptr);
-	long int s_size = file_size(sptr);
-	char *a_buffer = calloc(a_size + 1, sizeof(char));
-	char *s_buffer = calloc(s_size + 1, sizeof(char));
-	if (fread(a_buffer, sizeof(char), a_size / sizeof(char), aptr) != ((a_size + 1) * sizeof(char) - 1)){
-		return NULL;
-	}
-	if (fread(s_buffer, sizeof(char), s_size / sizeof(char), sptr) != ((s_size + 1) * sizeof(char) - 1)){
-		return NULL;
-	}
-	a_buffer[a_size] = '\0';
-	s_buffer[s_size] = '\0';
 
-	//begins cJSON parsing procedure
-	cJSON *a_json = cJSON_Parse(a_buffer);	
-	cJSON *s_json = cJSON_Parse(s_buffer);
-	if (a_json == NULL || s_json == NULL){
-		const char *err_ptr = cJSON_GetErrorPtr();
-		if (err_ptr != NULL) {
-			printf("JSON parse error %s\n", err_ptr);
-		}
-		cJSON_Delete(a_json);
-		cJSON_Delete(s_json);
-		return NULL;
-	}
-	else {
-		deck = deck_skeleton(a_json);
-		//initializing json traversal vars, deck var
-		cJSON *a_data = cJSON_GetObjectItemCaseSensitive(a_json, "data");
-		cJSON *s_data = cJSON_GetObjectItemCaseSensitive(s_json, "data");
-		//traversing assignment/subject json structures, putting information into each respective card
-		
-		if (data_traverse(deck, a_data) + data_traverse(deck, s_data) != 0){
+	//null guard
+	if (aptr != NULL && sptr != NULL){
+		//determines the size of the files, allocates appropriate buffer, null-terminated string
+		long int a_size = file_size(aptr);
+		long int s_size = file_size(sptr);
+		char *a_buffer = calloc(a_size + 1, sizeof(char));
+		char *s_buffer = calloc(s_size + 1, sizeof(char));
+		if (fread(a_buffer, sizeof(char), a_size / sizeof(char), aptr) != ((a_size + 1) * sizeof(char) - 1)){
 			return NULL;
+		}
+		if (fread(s_buffer, sizeof(char), s_size / sizeof(char), sptr) != ((s_size + 1) * sizeof(char) - 1)){
+			return NULL;
+		}
+		a_buffer[a_size] = '\0';
+		s_buffer[s_size] = '\0';
+
+		//begins cJSON parsing procedure
+		cJSON *a_json = cJSON_Parse(a_buffer);	
+		cJSON *s_json = cJSON_Parse(s_buffer);
+		if (a_json == NULL || s_json == NULL){
+			const char *err_ptr = cJSON_GetErrorPtr();
+			if (err_ptr != NULL) {
+				printf("JSON parse error %s\n", err_ptr);
+			}
+			cJSON_Delete(a_json);
+			cJSON_Delete(s_json);
+			return NULL;
+		}
+		else {
+			deck = deck_skeleton(a_json);
+			//initializing json traversal vars, deck var
+			cJSON *a_data = cJSON_GetObjectItemCaseSensitive(a_json, "data");
+			cJSON *s_data = cJSON_GetObjectItemCaseSensitive(s_json, "data");
+			//traversing assignment/subject json structures, putting information into each respective card
+			
+			if (data_traverse(deck, a_data) + data_traverse(deck, s_data) != 0){
+				return NULL;
+			}
 		}
 	}
 	return deck;

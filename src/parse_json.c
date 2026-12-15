@@ -28,7 +28,6 @@ int get_size(FILE *jptr){
 		}
 		else {
 			if (total_count != NULL){
-				printf("literally anything\n");
 				printf("%s\n", total_count -> valuestring);
 			}
 			return 0;

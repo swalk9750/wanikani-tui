@@ -86,19 +86,28 @@ int api_request(FILE *fptr, char *link){
  * @return int 0 if api call was successful, 1 if not
  */
 int call_subjects(FILE *jptr, FILE *sptr){
+	//init id storage, success verification vars
 	char **ids = get_subjects_by_id(jptr);
-	int success = 0;
-	if (jptr != NULL){
+	int success = 1;
+
+	//assuming the pointers provided were valid
+	if (jptr != NULL && sptr != NULL){
+		//checks the number of entries, then makes an api request of n=500 if the number is greater than the maximum, or the number itself if it is not
 		int size = get_size(jptr);
 		int limit = size > MAX_REQUEST_SIZE ? MAX_REQUEST_SIZE : size;
+
+		//allocates a buffer to write the URL as a string, initializes it to the api call format
 		char *output = calloc(URL_BUFFER_SIZE, sizeof(char));
 		strcat(output, "https://api.wanikani.com/v2/subjects?ids=");
+
+		//traverses the array of ids, appending to the buffer as it goes, then removes extraneous comma
 		for (int i=0; i<limit; i++){
 			strcat(output, ids[i]);
 			strcat(output, ",");
 		}
-		printf("%s\n", output);
-		strcat(output, ids[limit - 1]);
+		output[strlen(output) - 1] = '\0';
+
+		//makes the api call
 		success = api_request(sptr, output);
 	}
 	return success;
