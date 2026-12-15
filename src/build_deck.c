@@ -7,6 +7,7 @@
 #include "parse_json.h"
 
 #define DECK_MAX_SIZE 500
+#define PART_SPEECH_SIZE 32
 
 /**
  * creates the basic structure of a study deck. initializes the memory for the deck and each card, including memory dependent on card type
@@ -142,16 +143,22 @@ int data_traverse(Deck *deck, cJSON *data){
 						}
 						else if (!strcmp(key, "parts_of_speech")){
 							//casts ptr, defines index for traversing parts_of_speech char**
-							char ***parts_ptr = (char ***) ptr;
+							char **parts_ptr = (char **) ptr;
 							int arr_idx = 0;
-
+							
+							//allocs memory parts_ptr
+							parts_ptr = calloc(cJSON_GetArraySize(item), sizeof(char *));
+							for (int i=0; i<cJSON_GetArraySize(item); i++){
+								parts_ptr[i] = calloc(PART_SPEECH_SIZE, sizeof(char));
+							}
+					
 							//defines cJSON var for storing each part of speech as the arr is traversed
 							cJSON *part;
 
 							//traverse
 							cJSON_ArrayForEach(part, item){
 								//creates pointer to current string target location for convenience
-								char *current_str = *(*(parts_ptr) + arr_idx);
+								char *current_str = parts_ptr[arr_idx];
 								
 								//if cJSON part is a valid string, copy into target and increment index
 								if (part != NULL && cJSON_IsString(part)){
