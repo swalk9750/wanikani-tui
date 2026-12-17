@@ -6,10 +6,6 @@
 #include "struct_ops.h"
 #include "parse_json.h"
 
-#define DECK_MAX_SIZE 500
-#define PART_SPEECH_SIZE 32
-#define STRING_SIZE 4096
-
 /**
  * creates the basic structure of a study deck. initializes the memory for the deck and each card, including memory dependent on card type
  * @param data cJSON dataset from which the number of cards and the type of each card is to be found
@@ -124,8 +120,7 @@ int data_traverse(Deck *deck, cJSON *data){
 						//fifth is special; see below
 						if (!strcmp(key, "meanings")){
 							ptr = parse_meanings(item);
-							card -> meanings_size = calloc(1, sizeof(int));
-							*(card -> meanings_size) = arr_size;
+							card -> meanings_size = arr_size;
 						}
 						else if (!strcmp(key, "auxiliary_meanings")){
 							ptr = parse_auxs(item);

@@ -9,10 +9,7 @@
 #include <curl/curl.h>
 #include <string.h>
 #include "parse_json.h"
-
-#define URL_BUFFER_SIZE 8192
-#define TOKEN_BUFFER_SIZE 64
-#define MAX_REQUEST_SIZE 500
+#include "struct_ops.h"
 
 /**
  * retrieves wanikani api token from requesite file token.txt
@@ -20,13 +17,13 @@
  */
 char* fetch_token(void){
 	//init memory for token str, open file, init var for determining if the token was found
-	char *token = calloc(TOKEN_BUFFER_SIZE, sizeof(char));
+	char *token = calloc(BUFFER_SMALL, sizeof(char));
 	FILE *fptr = fopen("cache/token.txt", "r");
 	int success = 0;
 
 	//check to see if the file was opened, then read contents into token buffer
 	if (fptr != NULL){
-		success = fread(token, sizeof(char), TOKEN_BUFFER_SIZE, fptr); 
+		success = fread(token, sizeof(char), BUFFER_SMALL, fptr); 
 	}
 
 	//close token.txt
@@ -114,10 +111,10 @@ int call_subjects(FILE *jptr, FILE *sptr){
 	if (jptr != NULL && sptr != NULL && ids != NULL){
 		//checks the number of entries, then makes an api request of n=500 if the number is greater than the maximum, or the number itself if it is not
 		int size = get_size(jptr);
-		int limit = size > MAX_REQUEST_SIZE ? MAX_REQUEST_SIZE : size;
+		int limit = size > DECK_MAX_SIZE ? DECK_MAX_SIZE : size;
 
 		//allocates a buffer to write the URL as a string, initializes it to the api call format
-		char *url = calloc(URL_BUFFER_SIZE, sizeof(char));
+		char *url = calloc(BUFFER_LARGE, sizeof(char));
 		strcat(url, "https://api.wanikani.com/v2/subjects?ids=");
 
 		//traverses the array of ids, appending to the buffer as it goes and freeing the memory for each, then removes extraneous comma

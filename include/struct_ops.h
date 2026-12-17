@@ -1,126 +1,156 @@
-#ifndef STRUCT_OPS_H
-#define STRUCT_OPS_H
+/**
+ * @file struct_ops.h
+ * @brief contains useful macros for the structs defined in struct_ops.c, and the prototypes for the functions in the same file
+ *
+ * @author Samantha Walk <sw7640@proton.me>
+ */
+#include <stdlib.h>
+#include <stdbool.h>
+#include <string.h>
+#include "struct_ops.h"
 
-//UNITS: Lowest-level structs, only contain int and char pointers
+//auxiliary meanings can be blacklisted or whitelisted
+#define BLACKLIST false
+#define WHITELIST true
+
+//time bit-shift offsets
+/**
+ * date/time information is stored in a uint32_t variable, always. it uses the following format:
+ * 000000	0000	00000	00000	000000	000000
+ * YEAR		MONTH	DAY		HOUR	MINUTE	SECOND
+ * this is to say, YEAR is represented by bits 31-26, MONTH by 25-22, DAY by 21-17, HOUR by 16-12, MINUTE by 11-6, and SECOND by 5-0
+ * why did i do it this way? wanted to. don't ever question me
+ * to make this easier to use, bit masks are defined below
+ *
+ * notes:
+ * 	- YEAR 000000 is the year 2000 CE in the gregorian calendar
+ * 	- a time value of 00000000000000000000000000000000 is treated as N/A or NULL, since it's unlikely you have any card data from 12 years before the app existed
+ */
+#define YEAR 26
+#define MONTH 22
+#define DAY 17
+#define HOUR 12
+#define MINUTE 6
+#define SECOND 0
+
+#define NONE 0
+
+//card types - four different types, plus one flag for uninitialized type
+#define UNSET 0
+#define RADICAL 1
+#define KANJI 2
+#define VOCAB 3
+#define KANA_VOCAB 4
+
+//useful constants for memory allocation
+#define DECK_MAX_SIZE 500
+#define BUFFER_SMALL 64
+#define BUFFER_LARGE 8192
+
+//four supplemental structs: meaning, auxiliary meaning, context sentence, and reading
 typedef struct Meaning {
 	char *meaning;
-	int *primary;
-	int *accepted_answer;
+	bool accepted;
+	bool main;
 } Meaning;
 
-typedef struct Auxiliary_Meaning {
+typedef struct Aux {
 	char *meaning;
-	char *type;
-} Auxiliary_Meaning;
+	bool list;
+} Aux;
+
+typedef struct Sentence {
+	char *ja;
+	char *en;
+} Sentence;
 
 typedef struct Reading {
 	char *reading;
-	int *primary;
-	int *accepted_answer;
-	char *type;
+	bool accepted;
+	bool main;
+	uint8_t type;
 } Reading;
 
-typedef struct Context_Sentence {
-	char *en;
-	char *ja;
-} Context_Sentence;
-
-//TYPES: Mid-level structs used for holding type-specific data. Contain int and char pointers, as well as lists of unit pointers
-typedef struct Radical {
-	int *amalgamation_subject_ids;
-	char *characters;
-	//implement images
-} Radical;
-typedef struct Kanji {
-	int *amalgamation_subject_ids;
-	int *component_subject_ids;
-	char *meaning_hint;
-	char *reading_hint;
-	Reading **readings;
-	int *readings_size;
-	int *visually_similar_subject_ids;
-} Kanji;
-typedef struct Vocabulary {
-	int *component_subject_ids;
-	Context_Sentence **context_sentences;
-	int *context_sentences_size;
-	char *meaning_mnemonic;
-	char **parts_of_speech;
-	int *parts_of_speech_size;
-	//implement pronunciation_audios (priority 1)
-	Reading **readings;
-	int *readings_size;
-	char *reading_mnemonic;
-} Vocabulary;
-typedef struct Kana_Vocabulary {
-	Context_Sentence **context_sentences;
-	int *context_sentences_size;
-	char *meaning_mnemonic;
-	char **parts_of_speech;
-	int *parts_of_speech_size;
-	//implement pronunciation_audios (priority 1)
-} Kana_Vocabulary;
-
-//CARD: Contains all data pertinent to a given study card
+//the real meat and potatoes. stores all the information pertinent to a given card; note the format guidelines for time/date defined above
+//"passing" a card occurs when a card reaches SRS Stage 5, and "burning" when a card reaches SRS Stage 9
 typedef struct Card {
-	//assignment data structure
-	char *available_at;
-	char *burned_at;
-	char *created_at;
-	int *hidden;
-	char *passed_at;
-	char *resurrected_at;
-	int *srs_stage;
-	char *started_at;
-	int *subject_id;
-	char *subject_type;
-	char *unlocked_at;
-	//subject data structure
-	Auxiliary_Meaning **auxiliary_meanings;
-	int *auxiliary_meanings_size;
-	char *characters;
-	char *document_url;
-	char *hidden_at;
-	int *lesson_position;
-	int *level;
-	char *meaning_mnemonic;
-	Meaning **meanings;
-	int *meanings_size;
+	//dates
+	uint32_t available;
+	uint32_t burned;
+	uint32_t created;
+	uint32_t passed;
+	uint32_t resurrected;
+	uint32_t started;
+	uint32_t unlocked;
+	uint32_t hidden;
+	
+	//ids
+	uint16_t subject_id;
+	uint16_t srs_id;
+	
+	//misc. info
+	uint16_t lesson_pos;
+	uint8_t srs_stage;
+	uint8_t level;
+	char *url;
 	char *slug;
-	int *spaced_repetition_system_id;
-	//handling type-specific data
-	void *type;
+	char *chars;
+	
+	//meanings
+	Meaning *meanings;
+	Aux *auxs;
+
+	//type-specific info
+	uint8_t type;
+	union {
+		struct {
+			uint16_t kanji_ids;
+			//images, eventually
+		} radical;
+		struct {
+			uint16_t vocab_ids;
+			uint16_t radical_ids;
+			uint16_t similar_ids;
+			char *meaning_hint;
+			char *reading_hint;
+			char *reading_mnemonic;
+			Reading *readings;
+		} kanji;
+		struct {
+			uint16_t kanji_ids;
+			char *meaning_mnemonic;
+			char *reading_mnemonic;
+			char **speech_parts;
+			Reading *readings;
+			Sentence *sentences;
+			//audio, eventually
+		} vocab;
+		struct {
+			char *meaning_mnemonic;
+			char **speech_parts;
+			Sentence *sentences;
+			//audio, eventually
+		} kana;
+
+	} type_data;
+	
 } Card;
 
-//DECK: Highest-level struct. Contains an array of cards, and the size of the array
+//overarching struct to hold reviews/lessons in
 typedef struct Deck {
-	Card **cards;
-	int size;
+	Card *cards;
+	uint16_t size;
 } Deck;
 
-Meaning* meaning_init();
-Auxiliary_Meaning* aux_init();
-Reading* reading_init();
-Context_Sentence* context_init();
-Radical* radical_init();
-Kanji* kanji_init();
-Vocabulary* vocab_init();
-Kana_Vocabulary* kana_init();
-void* type_init(char *type);
-Card* card_init(char *type);
-Deck* deck_init(int size);
-void* type_member(Card *card, char *member);
-void* card_member(Card *card, char *member);
-void meaning_del(Meaning *meaning);
-void aux_del(Auxiliary_Meaning *aux);
-void reading_del(Reading *reading);
-void context_del(Context_Sentence *context);
-void radical_del(Radical *radical);
-void kanji_del(Kanji *kanji);
-void vocab_del(Vocabulary *vocab);
-void kana_del(Kana_Vocabulary *kana);
-void type_del(void *type, char *type_str);
-void card_del(Card *card);
-void deck_del(Deck *deck);
+/**
+ * creates an object of type Deck and returns a pointer to it
+ * @param size the number of cards in the deck
+ * @return Deck* deck of review or lesson cards
+ */
+Deck* deck_init(uint16_t size);
 
-#endif
+/**
+ * frees all memory associated with a deck
+ * @param deck the deck to be freed
+ */
+void del(Deck *deck);
