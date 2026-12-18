@@ -4,6 +4,7 @@
 #include <cjson/cJSON.h>
 #include "file_ops.h"
 #include "struct_ops.h"
+#include "build_deck.h"
 
 #define STR_ID_SIZE 8
 
@@ -105,6 +106,8 @@ char** get_subjects_by_id(FILE *jptr){
 	return output;
 }
 
+//TODO: please dear god break this up
+
 /**
  * synthesizes all data related to a given subject id into a single Card struct
  * @param Card *card the destination for the data
@@ -135,7 +138,7 @@ void synthesize(Card *card, FILE *aptr, FILE *sptr){
 
 	//error checking
 	if (aj == NULL || sj == NULL){
-		const char *err = cJSON_GetErrorPointer();
+		const char *err = cJSON_GetErrorPtr();
 		if (err != NULL){
 			printf("cJSON parse error %s\n", err);
 		}
@@ -164,7 +167,7 @@ void synthesize(Card *card, FILE *aptr, FILE *sptr){
 				}
 
 				//lowest level card data
-				cJSON *card_data = cJSON_GetObjectItemCaseSensitive(assignment, data);
+				cJSON *card_data = cJSON_GetObjectItemCaseSensitive(assignment, "data");
 				if (card_data != NULL){
 					//timestamps
 					cJSON *available = cJSON_GetObjectItemCaseSensitive(card_data, "available_at");
@@ -331,11 +334,192 @@ void synthesize(Card *card, FILE *aptr, FILE *sptr){
 
 						//handling creation of readings objects
 						cJSON *readings = cJSON_GetObjectItemCaseSensitive(subject, "readings");
-						
+						if (readings != NULL && cJSON_IsArray(readings)){
+							Reading *arr = calloc(cJSON_GetArraySize(readings), sizeof(Reading));
+							cJSON *reading;
+							cJSON_ArrayForEach(reading, readings){
+								if (reading != NULL){
+									cJSON *type = cJSON_GetObjectItemCaseSensitive(reading, "type");
+									cJSON *read = cJSON_GetObjectItemCaseSensitive(reading, "reading");
+									cJSON *primary = cJSON_GetObjectItemCaseSensitive(reading, "primary");
+									cJSON *accepted = cJSON_GetObjectItemCaseSensitive(reading, "accepted_answer");
+									
+									//checks type, assigns corresponding integer value
+									if (type != NULL && cJSON_IsString(type)){
+										if (!strcmp(type -> valuestring, "onyomi")){
+											card -> type_data.kanji.readings[idx].type = ONYOMI;
+										}
+										else if (!strcmp(type -> valuestring, "kunyomi")){
+											card -> type_data.kanji.readings[idx].type = KUNYOMI;
+										}
+										else if (!strcmp(type -> valuestring, "nanori")){
+											card -> type_data.kanji.readings[idx].type = NANORI;
+										}
+									}
+									if (read != NULL && cJSON_IsString(read)){
+										card -> type_data.kanji.readings[idx].reading = calloc(strlen(read -> valuestring), sizeof(char));
+										strcpy(card -> type_data.kanji.readings[idx].reading, read -> valuestring);
+									}
+									if (primary != NULL && cJSON_IsBool(primary)){
+										card -> type_data.kanji.readings[idx].main = cJSON_IsTrue(primary);
+									}
+									if (accepted != NULL && cJSON_IsBool(accepted)){
+										card -> type_data.kanji.readings[idx].accepted = cJSON_IsTrue(primary);
+									}
+									idx++;
+								}
+							}
+							idx = 0;
+						}
 						break;
 					case VOCAB:
+						//id
+						cJSON *component = cJSON_GetObjectItemCaseSensitive(subject, "component_subject_ids");
+
+						if (component != NULL && cJSON_IsArray(component)){
+							card -> type_data.vocab.kanji_ids = calloc(cJSON_GetArraySize(component), sizeof(uint16_t));
+							cJSON *indiv;
+							cJSON_ArrayForEach(indiv, component){
+								if (indiv != NULL && cJSON_IsNumber(indiv)){
+									card -> type_data.vocab.kanji_ids[idx++] = (uint16_t) indiv -> valueint;
+								}
+							}
+							idx = 0;
+						}
+
+						//strings
+						cJSON *mean_mnem = cJSON_GetObjectItemCaseSensitive(subject, "meaning_mnemonic");
+						cJSON *read_mnem = cJSON_GetObjectItemCaseSensitive(subject, "reading_mnemonic");
+						cJSON *speech_parts = cJSON_GetObjectItemCaseSensitive(subject, "parts_of_speech");
+
+						if (mean_mnem != NULL && cJSON_IsString(mean_mnem)){
+							card -> type_data.vocab.meaning_mnemonic = calloc(strlen(mean_mnem -> valuestring), sizeof(char));
+							strcpy(card -> type_data.vocab.meaning_mnemonic, mean_mnem -> valuestring);
+						}
+						if (read_mnem != NULL && cJSON_IsString(read_mnem)){
+							card -> type_data.vocab.reading_mnemonic = calloc(strlen(read_mnem -> valuestring), sizeof(char));
+							strcpy(card -> type_data.vocab.reading_mnemonic, read_mnem -> valuestring);
+						}
+						if (speech_parts != NULL && cJSON_IsArray(speech_parts)){
+							card -> type_data.vocab.speech_parts = calloc(cJSON_GetArraySize(speech_parts), sizeof(char *));
+							cJSON *part;
+							cJSON_ArrayForEach(part, speech_parts){
+								if (part != NULL && cJSON_IsString(part)){
+									card -> type_data.vocab.speech_parts[idx] = calloc(strlen(part -> valuestring), sizeof(char));
+									strcpy(card -> type_data.vocab.speech_parts[idx++], part -> valuestring);
+								}
+							}
+							idx = 0;
+						}
+
+						//handling creation of reading objects
+						cJSON *readings = cJSON_GetObjectItemCaseSensitive(subject, "readings");
+						if (readings != NULL && cJSON_IsArray(readings)){
+							card -> type_data.vocab.readings = calloc(cJSON_GetArraySize(readings), sizeof(Reading));
+							cJSON *reading;
+							cJSON_ArrayForEach(reading, readings){
+								if (reading != NULL){
+									cJSON *type = cJSON_GetObjectItemCaseSensitive(reading, "type");
+									cJSON *read = cJSON_GetObjectItemCaseSensitive(reading, "reading");
+									cJSON *primary = cJSON_GetObjectItemCaseSensitive(reading, "primary");
+									cJSON *accepted = cJSON_GetObjectItemCaseSensitive(reading, "accepted");
+
+									if (type != NULL && cJSON_IsString(type)){
+										if (!strcmp(type -> valuestring, "onyomi")){
+											card -> type_data.vocab.readings[idx].type = ONYOMI;
+										}
+										else if (!strcmp(type -> valuestring, "kunyomi")){
+											card -> type_data.vocab.readings[idx].type = KUNYOMI;
+										}
+										else if (!strcmp(type -> valuestring, "nanori")){
+											card -> type_data.vocab.readings[idx].type = NANORI;
+										}
+									}
+									if (read != NULL && cJSON_IsString(read)){
+										card -> type_data.vocab.readings[idx].reading = calloc(strlen(read -> valuestring), sizeof(char));
+										strcpy(card -> type_data.vocab.readings[idx].reading, read -> valuestring);
+									}
+									if (primary != NULL && cJSON_IsBool(primary)){
+										card -> type_data.vocab.readings[idx].main = cJSON_IsTrue(primary);
+									}
+									if (accepted != NULL && cJSON_IsBool(accepted)){
+										card -> type_data.vocab.readings[idx].main = cJSON_IsTrue(accepted);
+									}
+									idx++;
+								}
+							}
+							idx = 0;
+						}
+
+						//handles creation of sentence objects
+						cJSON *sentences = cJSON_GetObjectItemCaseSensitive(subject, "context_sentences");
+						if (sentences != NULL && cJSON_IsArray(sentences)){
+							card -> type_data.vocab.sentences = calloc(cJSON_GetArraySize(sentences), sizeof(Sentence));
+							cJSON *sentence;
+							cJSON_ArrayForEach(sentence, sentences){
+								if (sentence != NULL){
+									cJSON *ja = cJSON_GetObjectItemCaseSensitive(sentence, "ja");
+									cJSON *en = cJSON_GetObjectItemCaseSensitive(sentence, "en");
+
+									if (ja != NULL && cJSON_IsString(ja)){
+										card -> type_data.vocab.sentences[idx].ja = calloc(strlen(ja -> valuestring), sizeof(char));
+										strcpy(card -> type_data.vocab.sentences[idx].ja, ja -> valuestring);
+									}
+									if (en != NULL && cJSON_IsString(en)){
+										card -> type_data.vocab.sentences[idx].en = calloc(strlen(en -> valuestring), sizeof(char));
+										strcpy(card -> type_data.vocab.sentences[idx].en, en -> valuestring);
+									}
+									idx++;
+								}
+							}
+							idx = 0;
+						}
 						break;
 					case KANA_VOCAB:
+						//strings
+						cJSON *mean_mnem = cJSON_GetObjectItemCaseSensitive(subject, "meaning_mnemonic");
+						cJSON *speech_parts = cJSON_GetObjectItemCaseSensitive(subject, "parts_of_speech");
+
+						if (mean_mnem != NULL && cJSON_IsString(mean_mnem)){
+							card -> type_data.kana.meaning_mnemonic = calloc(strlen(mean_mnem -> valuestring), sizeof(char));
+							strcpy(card -> type_data.kana.meaning_mnemonic, mean_mnem -> valuestring);
+						}
+						if (speech_parts != NULL && cJSON_IsArray(speech_parts)){
+							card -> type_data.kana.speech_parts = calloc(cJSON_GetArraySize(speech_parts), sizeof(char *));
+							cJSON *part;
+							cJSON_ArrayForEach(part, speech_parts){
+								if (part != NULL && cJSON_IsString(part)){
+									card -> type_data.kana.speech_parts[idx] = calloc(strlen(part -> valuestring), sizeof(char));
+									strcpy(type_data.kana.speech_parts[idx++], part -> valuestring);
+								}
+							}
+							idx = 0;
+						}
+
+						//handles creation of sentence objects
+						cJSON *sentences = cJSON_GetObjectItemCaseSensitive(subject, "context_sentences");
+
+						if (sentences != NULL && cJSON_IsArray(sentences)){
+							card -> type_data.kana.sentences = calloc(cJSON_GetArraySize(sentences), sizeof(Sentence));
+							cJSON *sentence;
+							cJSON_ArrayForEach(sentence, sentences){
+								if (sentence != NULL){
+									cJSON *ja = cJSON_GetObjectItemCaseSensitive(sentence, "ja");
+									cJSON *en = cJSON_GetObjectItemCaseSensitive(sentence, "en");
+
+									if (ja != NULL && cJSON_IsString(ja)){
+										card -> type_data.kana.sentences[idx].ja = calloc(strlen(ja -> valuestring), sizeof(char));
+										strcpy(card -> type_data.kana.sentences[idx].ja, ja -> valuestring);
+									}
+									if (en != NULL && cJSON_IsString(en)){
+										card -> type_data.kana.sentences[idx].en = calloc(strlen(en -> valuestring), sizeof(char));
+										strcpy(card -> type_data.kana.sentences[idx].en, en -> valuestring);
+									}
+									idx++;
+								}
+							}
+							idx = 0;
+						}
 						break;
 				}
 			}

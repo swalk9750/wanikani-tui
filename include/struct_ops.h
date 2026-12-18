@@ -4,7 +4,10 @@
  *
  * @author Samantha Walk <sw7640@proton.me>
  */
+#ifndef STRUCT_OPS_H
+#define STRUCT_OPS_H
 #include <stdlib.h>
+#include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 #include "struct_ops.h"
@@ -42,6 +45,11 @@
 #define KANJI 2
 #define VOCAB 3
 #define KANA_VOCAB 4
+
+//reading types
+#define ONYOMI 0
+#define KUNYOMI 1
+#define NANORI 2
 
 //useful constants for memory allocation
 #define DECK_MAX_SIZE 500
@@ -157,3 +165,4 @@ Deck* deck_init(uint16_t size);
  * @param deck the deck to be freed
  */
 void del(Deck *deck);
+#endif

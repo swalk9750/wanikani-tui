@@ -74,8 +74,9 @@ uint32_t convert_time(char *time){
 Deck* build_deck(FILE *aptr, FILE *sptr){
 	uint16_t size = get_size(aptr);
 	Deck *out = deck_init(size);	
-
+	out -> size  = size;
 	for (int i=0; i<size; i++){
-		build_card(out -> cards + i, aptr, sptr);	
+		synthesize(out -> cards + i, aptr, sptr);	
 	}
+	return out;
 }

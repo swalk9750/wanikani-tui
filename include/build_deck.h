@@ -3,8 +3,7 @@
 #ifndef BUILD_DECK_H
 #define BUILD_DECK_H
 
-Deck* deck_skeleton(cJSON *data);
-int data_traverse(Deck *deck, cJSON *data);
-Deck* build_deck(FILE *aptr, FILE *sptr);
+uint32_t convert_time(char *time);
+Deck *build_deck(FILE *aptr, FILE *sptr);
 
 #endif
