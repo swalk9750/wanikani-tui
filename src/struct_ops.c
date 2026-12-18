@@ -139,16 +139,18 @@ typedef struct Deck {
 
 /**
  * creates an object of type Deck and returns a pointer to it
- * @param size the number of cards in the deck
+ * @param size the number of cards in the deck, or 500 if it is too big
  * @return Deck* deck of review or lesson cards
  */
 Deck* deck_init(uint16_t size){
+	uint16_t num = size > DECK_MAX_SIZE ? DECK_MAX_SIZE : size;
+
 	//init memory
 	Deck *deck = malloc(1 * sizeof(Deck));
-	Card *cards = malloc(size * sizeof(Card));
+	Card *cards = malloc(num * sizeof(Card));
 	
 	//init each card in the deck - all are treated as generic, so no type data is set
-	for (uint16_t i=0; i<size; i++){
+	for (uint16_t i=0; i<num; i++){
 		cards[i].available = NONE;
 		cards[i].burned = NONE;
 		cards[i].created = NONE;
@@ -171,7 +173,7 @@ Deck* deck_init(uint16_t size){
 
 	//set deck state vars
 	deck -> cards = cards;
-	deck -> size = size;
+	deck -> num = size;
 
 	return deck;
 }

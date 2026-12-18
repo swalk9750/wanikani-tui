@@ -34,6 +34,7 @@
 #define SECOND 0
 
 #define NONE 0
+#define Y2K 2000
 
 //card types - four different types, plus one flag for uninitialized type
 #define UNSET 0
@@ -74,7 +75,7 @@ typedef struct Reading {
 //the real meat and potatoes. stores all the information pertinent to a given card; note the format guidelines for time/date defined above
 //"passing" a card occurs when a card reaches SRS Stage 5, and "burning" when a card reaches SRS Stage 9
 typedef struct Card {
-	//dates
+	//timestamps
 	uint32_t available;
 	uint32_t burned;
 	uint32_t created;
@@ -83,8 +84,10 @@ typedef struct Card {
 	uint32_t started;
 	uint32_t unlocked;
 	uint32_t hidden;
+	uint32_t updated;
 	
 	//ids
+	uint32_t assignment_id;
 	uint16_t subject_id;
 	uint16_t srs_id;
 	
@@ -104,20 +107,20 @@ typedef struct Card {
 	uint8_t type;
 	union {
 		struct {
-			uint16_t kanji_ids;
+			uint16_t *kanji_ids;
 			//images, eventually
 		} radical;
 		struct {
-			uint16_t vocab_ids;
-			uint16_t radical_ids;
-			uint16_t similar_ids;
+			uint16_t *vocab_ids;
+			uint16_t *radical_ids;
+			uint16_t *similar_ids;
 			char *meaning_hint;
 			char *reading_hint;
 			char *reading_mnemonic;
 			Reading *readings;
 		} kanji;
 		struct {
-			uint16_t kanji_ids;
+			uint16_t *kanji_ids;
 			char *meaning_mnemonic;
 			char *reading_mnemonic;
 			char **speech_parts;
