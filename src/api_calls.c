@@ -10,6 +10,7 @@
 #include <string.h>
 #include "parse_json.h"
 #include "struct_ops.h"
+#include "constants.h"
 
 /**
  * retrieves wanikani api token from requesite file token.txt

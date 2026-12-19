@@ -7,6 +7,7 @@
 #include <curses.h>
 #include <panel.h>
 #include <stdlib.h>
+#include "constants.h"
 
 //this is my first go at using ncurses so if the code is kinda shite, uh, sorry
 

@@ -11,6 +11,7 @@
 #include "file_ops.h"
 #include "struct_ops.h"
 #include "parse_json.h"
+#include "constants.h"
 
 /**
  * converts the provided ISO8061 string-encoded timestamp into the format used by this software

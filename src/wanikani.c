@@ -3,6 +3,7 @@
 #include "api_calls.h"
 #include "build_deck.h"
 #include "reviews.h"
+#include "constants.h"
 
 int main(void){
 	call_reviews();
@@ -12,6 +13,6 @@ int main(void){
 	Deck *deck = build_deck(aptr, sptr);
 	fclose(aptr);
 	fclose(sptr);
-	deck_del(deck);
+	del(deck);
 	return 0;
 }

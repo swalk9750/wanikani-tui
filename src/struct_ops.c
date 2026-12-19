@@ -8,6 +8,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include "struct_ops.h"
+#include "constants.h"
 
 /**
  * creates an object of type Deck and returns a pointer to it
@@ -45,7 +46,7 @@ Deck* deck_init(uint16_t size){
 
 	//set deck state vars
 	deck -> cards = cards;
-	deck -> num = size;
+	deck -> size = num;
 
 	return deck;
 }
@@ -83,8 +84,8 @@ void del(Deck *deck){
 				if (current.type_data.kanji.meaning_hint != NULL){
 					free(current.type_data.kanji.meaning_hint);
 				}
-				if (current.type_data.kanji.meaning_mnemonic != NULL){
-					free(current.type_data.kanji.meaning_mnemonic);
+				if (current.type_data.kanji.reading_mnemonic != NULL){
+					free(current.type_data.kanji.reading_mnemonic);
 				}
 				if (current.type_data.kanji.readings != NULL){
 					free(current.type_data.kanji.readings);
@@ -95,7 +96,7 @@ void del(Deck *deck){
 					free(current.type_data.vocab.meaning_mnemonic);
 				}
 				if (current.type_data.vocab.reading_mnemonic != NULL){
-					free(current.type.data.vocab.reading_mnemonic);
+					free(current.type_data.vocab.reading_mnemonic);
 				}
 				if (current.type_data.vocab.speech_parts != NULL){
 					int v = 0;

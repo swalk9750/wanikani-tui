@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include "constants.h"
+
 /**
  * determines the size of the provided file
  * @param fptr pointer to the file
