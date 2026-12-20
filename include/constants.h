@@ -53,4 +53,11 @@
 #define BUFFER_LARGE 8192
 #define STR_ID_SIZE 16
 
+//location indices for user interface
+#define QUIT 0
+#define MAIN 1
+#define LESSONS 2
+#define REVIEWS 3
+#define SETTINGS 4
+
 #endif
