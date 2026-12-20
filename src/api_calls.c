@@ -81,7 +81,8 @@ int api_request(FILE *fptr, char *link){
 		//performs the curl operation, return error if failure, change output to success otherwise
 		err = curl_easy_perform(curl);
 		if (err != CURLE_OK){
-			fprintf(stderr, "curl_easy_perform() failed: %s\n", curl_easy_strerror(err));
+			//TODO: proper error logging
+			//fprintf(stderr, "curl_easy_perform() failed: %s\n", curl_easy_strerror(err));
 		}
 		else {
 			output = 0;
@@ -148,13 +149,13 @@ int call_reviews(void){
 	FILE *jptr = fopen("cache/review.json", "wb+");
 	FILE *sptr = fopen("cache/review-cards.json", "wb+");
 	if (jptr == NULL || sptr == NULL){
-		printf("Review .json files could not be opened.\n");
+		//fprintf(stderr, "Review .json files could not be opened.\n");
 		return 1;
 	}
 	else {
 		int success = 0;
 		success = api_request(jptr, "https://api.wanikani.com/v2/assignments?immediately_available_for_review");
-		printf(!success ? "review data available in review.json\n" : "failed to write review data\n");
+		//fprintf(stderr, !success ? "review data available in review.json\n" : "failed to write review data\n");
 		fclose(jptr);
 		jptr = fopen("cache/review.json", "rb");
 		call_subjects(jptr, sptr);
@@ -172,13 +173,13 @@ int call_lessons(void){
 	FILE *jptr = fopen("cache/lesson.json", "wb+");
 	FILE *sptr = fopen("cache/lesson-cards.json", "wb+");
 	if (jptr == NULL || sptr == NULL){
-		printf("Lesson .json files could not be opened\n");
+		//fprintf(stderr, "Lesson .json files could not be opened\n");
 		return 1;
 	}
 	else {
 		int success = 0;
 		success = api_request(jptr, "https://api.wanikani.com/v2/assignments?immediately_available_for_lessons");
-		printf(!success ? "lesson data available in lesson.json\n" : "failed to write lesson data\n");
+		//fprintf(stderr, !success ? "lesson data available in lesson.json\n" : "failed to write lesson data\n");
 		fclose(jptr);
 		jptr = fopen("cache/review.json", "rb");
 		call_subjects(jptr, sptr);

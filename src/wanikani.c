@@ -4,15 +4,17 @@
 #include "build_deck.h"
 #include "reviews.h"
 #include "constants.h"
+#include "tui.h"
 
 int main(void){
-	call_reviews();
+	tui();
+	/*call_reviews();
 	call_lessons();
 	FILE *aptr = fopen("cache/review.json", "rb+");
 	FILE *sptr = fopen("cache/review-cards.json", "rb+");
 	Deck *deck = build_deck(aptr, sptr);
 	fclose(aptr);
 	fclose(sptr);
-	del(deck);
+	del(deck);*/
 	return 0;
 }
