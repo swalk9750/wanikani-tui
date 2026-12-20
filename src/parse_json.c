@@ -208,7 +208,6 @@ uint16_t get_size(FILE *jptr){
 		if (cJSON_IsNumber(total_count)){
 			output = (uint16_t) total_count -> valueint;
 		}
-		cJSON_Delete(total_count);
 	}
 
 	cJSON_Delete(json);
@@ -233,7 +232,7 @@ char** get_subjects_by_id(FILE *jptr){
 		if (data != NULL){
 			//define index for traversal of output arr, init memory for output arr 
 			int idx = 0;
-			output = calloc(get_size(jptr), sizeof(char*));
+			output = calloc(get_size(jptr) + 1, sizeof(char*));
 
 			//traverse cJSON array
 			cJSON_ArrayForEach(assignment, data){
