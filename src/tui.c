@@ -88,15 +88,17 @@ MENU* init_menu(ITEM **menu_items, WINDOW *win, WINDOW *sub){
  * frees the memory associated with the provided menu and items
  * @param menu the menu to be deleted
  * @param items the items in the above menu
+ * @param win the window to be refreshed
  */
-void del_menu(MENU *menu, ITEM **items){
-	if (menu != NULL && items != NULL){
+void del_menu(MENU *menu, ITEM **items, WINDOW *win){
+	if (menu != NULL && items != NULL && win != NULL){
 		uint16_t idx = 0;
 		unpost_menu(menu);
 		while (items[idx] != NULL){
 			free_item(items[idx]);
 		}
 		free_menu(menu);
+		wrefresh(win);
 	}
 	return;
 }
@@ -108,23 +110,26 @@ void del_menu(MENU *menu, ITEM **items){
  * @return uint8_t the integer value representing the next location to go to
  */
 uint8_t nav_loop(MENU *menu, WINDOW *win){
-	int open, ch, next;
+	keypad(win, TRUE);
+	int ch;
+	uint8_t next;
+	bool open = true;
 	open = 1;
 	while (open){
 		ch = wgetch(win);
 		switch (ch){
 			case 'q':
-				open = 0;
-				break;
-			case '\r':
-				open = 0;
+				open = false;
 				next = 1;
 				break;
+			case '\r':
+				open = false;
+				break;
 			case KEY_UP:
-				menu_driver(menu, REQ_UP_ITEM);
+				menu_driver(menu, REQ_PREV_ITEM);
 				break;
 			case KEY_DOWN:
-				menu_driver(menu, REQ_DOWN_ITEM);
+				menu_driver(menu, REQ_NEXT_ITEM);
 				break;
 		}
 		wrefresh(win);
@@ -161,6 +166,7 @@ int settings(void){
  * @return int 0 if the main menu was left correctly, 1 otherwise
  */
 int main_menu(void){
+	uint8_t next;
 	//defines menu items, descriptions
 	const char *itemtext[3][2] = {
 		{"[Lessons]", "Learn new radicals, kanji, and vocabulary."},
@@ -176,8 +182,12 @@ int main_menu(void){
 	MENU *menu = init_menu(menu_items, main, sub);
 
 	//loop navigation until function ends
-	nav_loop(menu, main);
-	del_menu(menu, menu_items);
+	next = nav_loop(menu, main);
+	switch (next){
+		case 0:
+			del_menu(menu, menu_items, main);
+			break;
+	}
 	return 0;
 }
 
