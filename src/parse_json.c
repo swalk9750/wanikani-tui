@@ -30,7 +30,8 @@ cJSON* parse(FILE *jptr){
 			//null terminates for cJSON parser, then parses
 			buffer[size] = '\0';
 			cJSON *out = cJSON_Parse(buffer);
-			
+			free(buffer);
+
 			//error checking
 			if (out != NULL){
 				return out;
