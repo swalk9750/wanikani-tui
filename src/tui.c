@@ -104,44 +104,13 @@ void del_menu(MENU *menu, ITEM **items, WINDOW *win){
 }
 
 /**
- * primary menu navigation loop
- * @param menu the pre-initialized menu to be navigated
- * @param win the pre-initialized window in which the menu is located
- * @return uint8_t the integer value representing the next location to go to
- */
-uint8_t nav_loop(MENU *menu, WINDOW *win){
-	keypad(win, TRUE);
-	int ch;
-	uint8_t next;
-	bool open = true;
-	open = 1;
-	while (open){
-		ch = wgetch(win);
-		switch (ch){
-			case 'q':
-				open = false;
-				next = 1;
-				break;
-			case '\r':
-				open = false;
-				break;
-			case KEY_UP:
-				menu_driver(menu, REQ_PREV_ITEM);
-				break;
-			case KEY_DOWN:
-				menu_driver(menu, REQ_NEXT_ITEM);
-				break;
-		}
-		wrefresh(win);
-	}
-	return next;
-}
-
-/**
  * creates the lessons ui
  * @return uint_16t the number of lessons completed
  */
-uint16_t lessons(void){
+uint16_t lessons(MENU *menu, ITEM **items, WINDOW *win){
+	del_menu(menu, items, win);
+	mvwprintw(win, 7, 0, "This worked as intended!\n");
+	wrefresh(win);
 	return 0;
 }
 
@@ -158,6 +127,40 @@ uint16_t reviews(void){
  * @return int 0 if the menu exited correctly, 1 otherwise
  */
 int settings(void){
+	return 0;
+}
+
+/**
+ * primary menu navigation loop
+ * @param menu the pre-initialized menu to be navigated
+ * @param win the pre-initialized window in which the menu is located
+ * @return uint8_t the integer value representing the next location to go to
+ */
+uint8_t nav_loop(MENU *menu, WINDOW *win, ITEM **items){
+	keypad(win, TRUE);
+	int ch;
+	bool open = true;
+	open = 1;
+	while (open){
+		ch = wgetch(win);
+		switch (ch){
+			case 'q':
+				open = false;
+				break;
+			case '\n':
+				open = false;
+				uint16_t (*handler)(MENU *, ITEM **, WINDOW *) = item_userptr(current_item(menu));
+				handler(menu, items, win);
+				break;
+			case KEY_UP:
+				menu_driver(menu, REQ_PREV_ITEM);
+				break;
+			case KEY_DOWN:
+				menu_driver(menu, REQ_NEXT_ITEM);
+				break;
+		}
+		wrefresh(win);
+	}
 	return 0;
 }
 
@@ -181,13 +184,13 @@ int main_menu(void){
 	ITEM **menu_items = init_items(itemtext, 3);
 	MENU *menu = init_menu(menu_items, main, sub);
 
+	//item selection handling
+	set_item_userptr(menu_items[0], lessons);
+	set_item_userptr(menu_items[1], reviews);
+	set_item_userptr(menu_items[2], settings);
+
 	//loop navigation until function ends
-	next = nav_loop(menu, main);
-	switch (next){
-		case 0:
-			del_menu(menu, menu_items, main);
-			break;
-	}
+	next = nav_loop(menu, main, menu_items);
 	return 0;
 }
 
